@@ -530,7 +530,8 @@
         <option value="colemak">Colemak</option>
         <option value="colemak_dh">Colemak-DH</option>
         <option value="workman">Workman</option>
-        <option value="azerty">AZERTY (French)</option>
+        <option value="azerty">AZERTY (French, legacy)</option>
+        <option value="azerty_afnor">AZERTY (French, AFNOR)</option>
         <option value="qwertz">QWERTZ (German)</option>
       </select>
     </div>
@@ -593,7 +594,20 @@
     N:['n','N'], M:['m','M'], CM:[',','<'], PR:['.','>'], SL:['/','?'],
   };
 
-  // Only keys that differ from QWERTY are listed; the rest inherit via spread.
+  // XKB fr(azerty), the traditional French layout.
+  const AZERTY_LEGACY = {
+    ...QWERTY,
+    BT: ['\u00b2', ''],
+    D1: ['&', '1'],   D2: ['\u00e9', '2'], D3: ['"',  '3'],   D4: ["'", '4'],
+    D5: ['(',  '5'],  D6: ['-',  '6'],      D7: ['\u00e8','7'], D8: ['_',  '8'],
+    D9: ['\u00e7','9'], D0: ['\u00e0','0'], MI: [')', '\u00b0'],
+    Q:  ['a','A'], W: ['z','Z'],
+    LB: ['', ''], RB: ['$', '\u00a3'], BS: ['*', '\u00b5'],
+    A:  ['q','Q'], SC: ['m','M'], QT: ['\u00f9', '%'],
+    Z:  ['w','W'], M: [',', '?'], CM: [';', '.'], PR: [':', '/'], SL: ['!', '\u00a7'],
+  };
+
+  // Each layout overrides the keys that differ from its base map.
   const LAYOUTS = {
 
     dvorak: {
@@ -656,25 +670,20 @@
     },
 
     azerty: {
-      name: 'AZERTY (French)',
-      // Reference: standard NF Z71-300 French AZERTY
-      // Number row: unshifted are symbols/accented chars; shifted are digits.
-      // EQ key (= position) keeps = / + — same as QWERTY.
-      keys: { ...QWERTY,
-        BT: ['\u00b2', ''],
-        D1: ['&', '1'],   D2: ['\u00e9', '2'], D3: ['"',  '3'],   D4: ["'", '4'],
-        D5: ['(',  '5'],  D6: ['-',  '6'],      D7: ['\u00e8','7'], D8: ['_',  '8'],
-        D9: ['\u00e7','9'], D0: ['\u00e0','0'], MI: [')', '\u00b0'],
-        // EQ: ['=','+'] — intentionally same as QWERTY, no override
-        Q:  ['a','A'],  W:  ['z','Z'],
-        // E R T Y U I O P — same as QWERTY
-        LB: ['^', '\u00a8'], RB: ['$', '\u00a3'], BS: ['*', '\u00b5'],
-        A:  ['q','Q'],
-        // S D F G H J K L — same as QWERTY
-        SC: ['m','M'],   QT: ['\u00f9', '%'],
-        Z:  ['w','W'],
-        // X C V B N — same as QWERTY
-        M:  [',', '?'],  CM: [';', '.'],  PR: [':', '/'],  SL: ['!', '\u00a7'],
+      name: 'AZERTY (French, legacy)',
+      keys: AZERTY_LEGACY,
+    },
+
+    azerty_afnor: {
+      name: 'AZERTY (French, AFNOR)',
+      // XKB fr(afnor), implementing NF Z71-300. Dead keys have no immediate output.
+      keys: { ...AZERTY_LEGACY,
+        BT: ['@','#'],
+        D1: ['\u00e0','1'], D3: ['\u00e8','3'], D4: ['\u00ea','4'], D6: [')','6'],
+        D7: ['\u2018','7'], D8: ['\u2019','8'], D9: ['\u00ab','9'], D0: ['\u00bb','0'],
+        MI: ["'",'"'], EQ: ['',''],
+        LB: ['-','\u2013'], RB: ['+','\u00b1'], BS: ['*','\u00bd'],
+        QT: ['/','\\'], M: ['.','?'], CM: [',','!'], PR: [':','\u2026'], SL: [';','='],
       },
     },
 
@@ -904,20 +913,26 @@
   }
 
   async function copyPw(pw, btn) {
+    let copied = true;
     try {
       await navigator.clipboard.writeText(pw);
-      btn.textContent = '✓ Copied';
-      btn.classList.add('copied');
     } catch {
       const ta = Object.assign(document.createElement('textarea'), {
         value: pw, style: 'position:fixed;opacity:0'
       });
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); btn.textContent = '✓ Copied'; btn.classList.add('copied'); }
-      catch { btn.textContent = '✗ Failed'; btn.classList.add('error'); }
-      document.body.removeChild(ta);
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        ta.remove();
+      }
     }
+    btn.textContent = copied ? '✓ Copied' : '✗ Failed';
+    btn.classList.toggle('copied', copied);
+    btn.classList.toggle('error', !copied);
     setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied','error'); }, 1800);
   }
 
