@@ -28,7 +28,7 @@ The resulting charset is shown as coloured pills before the password list and up
 
 ## Features
 
-- **Configurable secondary layout** — Dvorak, Colemak, Colemak-DH, Workman, AZERTY (French), QWERTZ (German)
+- **Configurable secondary layout** — Dvorak, Colemak, Colemak-DH, Workman, legacy French AZERTY, AFNOR French AZERTY, and German QWERTZ
 - **Computed charset** — intersection is calculated at runtime, not hardcoded
 - **Shell-safe toggle** — optionally excludes `` ` ~ \ | `` which cause issues in shells, `.env` files, and config parsers; automatically disabled and explained when the current layout pair contains none of those characters
 - **Entropy display** — live bit count and colour-coded bar (red < 60 bits · amber < 80 bits · green ≥ 80 bits · bar fills at 128 bits / AES-128 equivalent)
@@ -48,7 +48,8 @@ The resulting charset is shown as coloured pills before the password list and up
 | **Colemak** | Only letter keys differ from QWERTY; all symbol keys are identical, giving the largest letter overlap. |
 | **Colemak-DH** | Mod-DH (DHm matrix) variant of Colemak. Slightly smaller overlap than plain Colemak. |
 | **Workman** | Designed to reduce lateral finger movement. Moderate overlap with QWERTY. |
-| **AZERTY** | Standard French layout (NF Z71-300). Number row is remapped; symbol key behaviour varies between hardware vendors. |
+| **AZERTY (French, legacy)** | Traditional French AZERTY, based on XKB `fr(azerty)`. Shares `=` and `+` with US QWERTY. |
+| **AZERTY (French, AFNOR)** | Standard French AZERTY (NF Z71-300), based on XKB `fr(afnor)`. Shares `,` with US QWERTY. |
 | **QWERTZ** | Standard German layout (DIN 2137). Only `y`/`z` are swapped; most symbol keys differ. Largest overall intersection. |
 
 > **Note on AZERTY and QWERTZ:** Symbol-key mappings vary between hardware manufacturers and OS versions. For maximum portability with these layouts, prefer passwords from the letter/digit subset.
@@ -74,7 +75,8 @@ At the default length of 20 characters:
 | Colemak | 60 chars | 56 chars | ~118-116 bits |
 | Colemak-DH | 54 chars | 50 chars | ~115-112 bits |
 | Workman | 52 chars | 48 chars | ~114-111 bits |
-| AZERTY | 44 chars | - | ~109 bits |
+| AZERTY (French, legacy) | 44 chars | - | ~109 bits |
+| AZERTY (French, AFNOR) | 43 chars | - | ~109 bits |
 | QWERTZ | 63 chars | - | ~119 bits |
 
 Increase the length to compensate when using a layout with a small intersection.
@@ -83,13 +85,24 @@ Increase the length to compensate when using a layout with a small intersection.
 
 ## Deployment
 
-This is a single `index.html` file with embedded JS no build step, no dependencies, and no server-side logic.
+The app is a single `index.html` file with embedded JavaScript, no runtime dependencies, and no server-side logic.
 
-GitHub Pages will serve it directly. No `package.json`, no bundler, no CI required.
+GitHub Pages serves it directly. The npm dependencies are for tests only.
 
 ---
 
 ## Development
+
+Run the browser checks with Node.js 24.
+
+```sh
+npm ci
+npx playwright install chromium firefox
+npm test
+```
+
+GitHub Actions runs the same checks on pull requests and pushes to `main`.
+The tests exercise the shipped HTML against reference keyboard fixtures, including both French variants, and check offline operation, randomness handling, and clipboard success and failure.
 
 The entire application lives in `index.html`. The structure is:
 
@@ -108,6 +121,6 @@ index.html
     └── Event listeners  Length input, layout select, shell-safe toggle, regen button
 ```
 
-Layout definitions follow a simple convention: only keys that **differ** from QWERTY are listed; the rest are inherited via object spread. Adding a new layout means adding one entry to the `LAYOUTS` object and a matching `<option>` in the HTML.
+Layout definitions inherit shared key positions and override the keys that differ. When adding a layout, add a `LAYOUTS` entry, a matching `<option>`, and an independent overlap fixture in `tests/keyboard-fixtures.mjs`.
 
 ---
