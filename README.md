@@ -30,10 +30,11 @@ The resulting charset is shown as coloured pills before the password list and up
 
 - **Configurable secondary layout** — Dvorak, Colemak, Colemak-DH, Workman, legacy French AZERTY, AFNOR French AZERTY, and German QWERTZ
 - **Computed charset** — intersection is calculated at runtime, not hardcoded
-- **Shell-safe toggle** — optionally excludes `` ` ~ \ | `` which cause issues in shells, `.env` files, and config parsers; automatically disabled and explained when the current layout pair contains none of those characters
+- **Shell-safe toggle** — off by default. When on, it excludes `` ` ~ \ | `` which cause issues in shells, `.env` files, and config parsers; automatically disabled and explained when the current layout pair contains none of those characters
 - **Entropy display** — live bit count and colour-coded bar (red < 60 bits · amber < 80 bits · green ≥ 80 bits · bar fills at 128 bits / AES-128 equivalent)
 - **Configurable length** — default 20, range 4–128, adjustable via buttons, keyboard arrows, mousewheel on the input field, or direct typing
-- **20 passwords generated at once**, regenerated automatically on any change
+- **Character group toggles** — lowercase, uppercase, digits, and symbols are enabled by default. Each button shows how many characters are available with the current layout and shell-safe setting. Groups with zero available characters are disabled.
+- **20 passwords generated at once** when the selected groups contain shared characters, regenerated automatically on any change
 - **One-click copy** per password with fallback for older browsers
 - **Character class colouring** in rendered passwords: white = lowercase · amber = uppercase · green = digit · purple = symbol
 - **Fully offline** — fonts embedded as base64 woff2, zero external requests, no backend, no analytics, no cookies
@@ -114,11 +115,11 @@ index.html
 └── <script>
     ├── QWERTY        Primary layout map (physicalKeyId → [unshifted, shifted])
     ├── LAYOUTS       Secondary layout definitions (deltas from QWERTY via spread)
-    ├── computeCharset   Intersection logic + shell-safe filtering
+    ├── computeCharset   Keyboard-layout intersection
     ├── secureRandom     Bias-free RNG with Uint8/Uint16 buffer
     ├── generatePassword Buffered generation with rejection sampling
-    ├── generate()       Main render function — called on every user interaction
-    └── Event listeners  Length input, layout select, shell-safe toggle, regen button
+    ├── generate()       Applies character filters and renders the results
+    └── Event listeners  Length input, layout select, shell-safe toggle, group toggles, regen button
 ```
 
 Layout definitions inherit shared key positions and override the keys that differ. When adding a layout, add a `LAYOUTS` entry, a matching `<option>`, and an independent overlap fixture in `tests/keyboard-fixtures.mjs`.

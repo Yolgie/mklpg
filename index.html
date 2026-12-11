@@ -298,16 +298,10 @@
       flex-wrap: wrap;
     }
 
-    .control-label {
-      font-size: 0.7rem;
-      color: var(--muted);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
     .length-control {
       display: flex;
       align-items: stretch;
+      min-height: 2.75rem;
       border: 1px solid var(--border-hi);
       border-radius: 6px;
       overflow: hidden;
@@ -330,6 +324,19 @@
     .len-btn:hover { background: var(--border-hi); color: #fff; }
     .len-btn:active { background: var(--accent-dim); }
 
+    .length-value {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 0.1rem;
+      background: var(--bg);
+    }
+
+    .length-value:focus-within {
+      outline: 1px solid var(--accent);
+      outline-offset: -1px;
+    }
+
     .len-input {
       background: var(--bg);
       border: none;
@@ -345,50 +352,63 @@
     .len-input::-webkit-inner-spin-button,
     .len-input::-webkit-outer-spin-button { -webkit-appearance: none; }
 
+    .filter-controls,
+    .char-groups {
+      display: flex;
+      align-items: stretch;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .filter-controls { margin-left: auto; }
+
+    .toggle-btn,
     .regen-btn {
       background: transparent;
       border: 1px solid var(--border-hi);
       border-radius: 6px;
-      color: var(--text);
       font-family: var(--mono);
       font-size: 0.75rem;
       letter-spacing: 0.06em;
+      min-height: 2.75rem;
       padding: 0.45rem 1rem;
       cursor: pointer;
       transition: border-color 0.15s, color 0.15s, background 0.15s;
       text-transform: uppercase;
-      margin-left: auto;
     }
 
-    .regen-btn:hover {
+    .toggle-btn {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 0.15rem;
+      min-width: 3.25rem;
+      padding: 0.35rem 0.4rem;
+      line-height: 1.15;
+      text-transform: none;
+    }
+
+    .toggle-detail {
+      color: #a4adbd;
+      font-size: 0.625rem;
+      letter-spacing: normal;
+    }
+    .regen-btn { color: var(--text); }
+    .toggle-btn[aria-pressed="true"]:enabled { border-color: currentColor; }
+    .shell-safe-btn { color: var(--text); padding-inline: 0.65rem; }
+    .toggle-btn[aria-pressed="false"],
+    .toggle-btn:disabled,
+    .regen-btn:disabled { color: #8d95a5; }
+    .toggle-btn:enabled:hover { background: var(--surface); }
+    .toggle-btn:disabled { opacity: 0.55; }
+    .toggle-btn:disabled,
+    .regen-btn:disabled { cursor: not-allowed; }
+
+    .regen-btn:enabled:hover {
       border-color: var(--accent);
       color: var(--accent);
       background: rgba(232,200,74,0.05);
     }
-
-    .shell-safe-label {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.7rem;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .shell-safe-label input[type="checkbox"] {
-      accent-color: var(--accent);
-      width: 13px;
-      height: 13px;
-      cursor: pointer;
-    }
-
-    .shell-safe-label:hover { color: var(--text); }
-
-    .shell-safe-label:has(input:disabled) { cursor: not-allowed; }
-    .shell-safe-label:has(input:disabled):hover { color: var(--muted); }
 
     /* ── Password list ── */
     .pw-list {
@@ -503,7 +523,9 @@
     @media (max-width: 600px) {
       .logo { font-size: 1.5rem; }
       .pw-text { font-size: 0.78rem; }
-      .regen-btn { margin-left: 0; }
+      .filter-controls { margin-left: 0; }
+      .filter-controls, .char-groups { gap: 0.25rem; }
+      .toggle-btn { min-width: 3rem; padding-inline: 0.25rem; }
       .entropy-badge { margin-left: 0; width: 100%; }
     }
   </style>
@@ -547,17 +569,39 @@
 
   <!-- Controls -->
   <div class="controls">
-    <span class="control-label">Length</span>
+    <button type="button" class="regen-btn" id="regenBtn">↻ Regenerate</button>
     <div class="length-control">
       <button type="button" class="len-btn" id="btnDown" aria-label="Decrease length">−</button>
-      <input class="len-input" id="lenInput" type="number" min="4" max="128" value="20" aria-label="Password length" />
+      <div class="length-value">
+        <input class="len-input" id="lenInput" type="number" min="4" max="128" value="20" aria-label="Password length" />
+        <label class="toggle-detail" for="lenInput">chars</label>
+      </div>
       <button type="button" class="len-btn" id="btnUp" aria-label="Increase length">+</button>
     </div>
-    <label class="shell-safe-label" title="Excludes: backtick, tilde, backslash, pipe — characters that cause issues in shells and config files">
-      <input type="checkbox" id="shellSafe" checked />
-      <span>shell-safe</span>
-    </label>
-    <button type="button" class="regen-btn" id="regenBtn">↻ Regenerate</button>
+    <div class="filter-controls">
+      <div class="char-groups" role="group" aria-label="Password character groups">
+        <button type="button" class="toggle-btn c-lower" data-group="c-lower" aria-label="Lowercase" aria-pressed="true" aria-describedby="lowerCount">
+          <span>az</span>
+          <span class="toggle-detail" id="lowerCount"></span>
+        </button>
+        <button type="button" class="toggle-btn c-upper" data-group="c-upper" aria-label="Uppercase" aria-pressed="true" aria-describedby="upperCount">
+          <span>AZ</span>
+          <span class="toggle-detail" id="upperCount"></span>
+        </button>
+        <button type="button" class="toggle-btn c-digit" data-group="c-digit" aria-label="Digits" aria-pressed="true" aria-describedby="digitCount">
+          <span>09</span>
+          <span class="toggle-detail" id="digitCount"></span>
+        </button>
+        <button type="button" class="toggle-btn c-symbol" data-group="c-symbol" aria-label="Symbols" aria-pressed="true" aria-describedby="symbolCount">
+          <span>!@</span>
+          <span class="toggle-detail" id="symbolCount"></span>
+        </button>
+      </div>
+      <button type="button" class="toggle-btn shell-safe-btn" id="shellSafe" aria-label="Shell-safe" aria-pressed="false" aria-describedby="shellSafeDetail">
+        <span>Shell-safe</span>
+        <span class="toggle-detail" id="shellSafeDetail"></span>
+      </button>
+    </div>
   </div>
 
   <div class="pw-list" id="pwList"></div>
@@ -728,7 +772,7 @@
   const RE_UPPER  = /[A-Z]/;
   const RE_DIGIT  = /[0-9]/;
 
-  function computeCharset(secondaryKeys, shellSafe) {
+  function computeCharset(secondaryKeys) {
     const chars = new Set();
     for (const key of Object.keys(QWERTY)) {
       const sec = secondaryKeys[key];
@@ -737,11 +781,6 @@
       const [u2, s2] = sec;
       if (u1 && u1 === u2) chars.add(u1);
       if (s1 && s1 === s2) chars.add(s1);
-    }
-
-    // Filter shell-unsafe characters when toggle is on (fix #4)
-    if (shellSafe) {
-      for (const c of SHELL_UNSAFE) chars.delete(c);
     }
 
     // Sort: lowercase → uppercase → digits → symbols (fix #9: use hoisted regexes)
@@ -849,24 +888,31 @@
   function generate() {
     const layoutId  = document.getElementById('layoutSelect').value;
     const layout    = LAYOUTS[layoutId];
-    const shellSafe = document.getElementById('shellSafe').checked;
-
-    // Compute the raw intersection first so we can tell whether the toggle
-    // would actually change anything for this layout pair.
-    const rawCharset  = computeCharset(layout.keys, false);
-    const hasUnsafe   = rawCharset.some(c => SHELL_UNSAFE.has(c));
-    const checkbox    = document.getElementById('shellSafe');
-    const checkLabel  = checkbox.closest('label');
-    checkbox.disabled = !hasUnsafe;
-    checkLabel.title  = hasUnsafe
+    const rawCharset = computeCharset(layout.keys);
+    const affectedSymbols = [...SHELL_UNSAFE].filter(c => rawCharset.includes(c) && enabledGroups.has(charClass(c)));
+    const hasUnsafe = affectedSymbols.length > 0;
+    const shellSafe = shellSafeButton.getAttribute('aria-pressed') === 'true';
+    shellSafeButton.disabled = !hasUnsafe;
+    const regexSymbols = affectedSymbols.join('').replaceAll('\\', '\\\\');
+    shellSafeDetail.textContent = hasUnsafe ? `[${shellSafe ? '^' : ''}${regexSymbols}]` : 'No effect';
+    shellSafeButton.title = hasUnsafe
       ? 'Excludes: backtick, tilde, backslash, pipe — characters that cause issues in shells and config files'
-      : 'No shell-unsafe characters in the overlapping charset for this layout pair';
-    checkLabel.style.opacity = hasUnsafe ? '' : '0.4';
+      : 'No shell-unsafe characters in the enabled groups for this layout pair';
 
-    // Reuse the already-computed rawCharset when filtering isn't needed
-    const charset = hasUnsafe && shellSafe
-      ? computeCharset(layout.keys, true)
+    const availableCharset = shellSafe
+      ? rawCharset.filter(c => !SHELL_UNSAFE.has(c))
       : rawCharset;
+    groupButtons.forEach(button => {
+      const group = button.dataset.group;
+      const count = availableCharset.filter(c => charClass(c) === group).length;
+      button.disabled = count === 0;
+      button.setAttribute('aria-pressed', count > 0 && enabledGroups.has(group));
+      button.querySelector('.toggle-detail').textContent = count === 1 ? '1 char' : `${count} chars`;
+      button.title = count === 0 ? 'No characters in this group match the current settings' : '';
+    });
+
+    const charset = availableCharset.filter(c => enabledGroups.has(charClass(c)));
+    regenButton.disabled = charset.length === 0;
 
     // Fix #1: don't use `|| 20` — pass directly to clampLength which handles NaN
     const length = clampLength(parseInt(document.getElementById('lenInput').value, 10));
@@ -879,7 +925,12 @@
     list.innerHTML = '';
 
     if (!charset.length) {
-      list.innerHTML = '<div class="empty-state">No characters shared between these two layouts.</div>';
+      const message = document.createElement('div');
+      message.className = 'empty-state';
+      message.textContent = enabledGroups.size
+        ? 'No shared characters match these settings. Enable another group or change the secondary layout.'
+        : 'Enable at least one character group to generate passwords.';
+      list.appendChild(message);
       return;
     }
 
@@ -970,8 +1021,28 @@
   });
 
   document.getElementById('layoutSelect').addEventListener('change', generate);
-  document.getElementById('shellSafe').addEventListener('change', generate);
-  document.getElementById('regenBtn').addEventListener('click', generate);
+  const shellSafeButton = document.getElementById('shellSafe');
+  const shellSafeDetail = document.getElementById('shellSafeDetail');
+  shellSafeButton.addEventListener('click', () => {
+    shellSafeButton.setAttribute('aria-pressed', shellSafeButton.getAttribute('aria-pressed') === 'false');
+    generate();
+  });
+  const regenButton = document.getElementById('regenBtn');
+  regenButton.addEventListener('click', generate);
+
+  const groupButtons = [...document.querySelectorAll('[data-group]')];
+  const enabledGroups = new Set(
+    groupButtons.filter(button => button.getAttribute('aria-pressed') === 'true')
+      .map(button => button.dataset.group)
+  );
+  groupButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      const group = button.dataset.group;
+      if (enabledGroups.has(group)) enabledGroups.delete(group);
+      else enabledGroups.add(group);
+      generate();
+    });
+  });
 
   // ── Init ──────────────────────────────────────────────────────────────────
   generate();
